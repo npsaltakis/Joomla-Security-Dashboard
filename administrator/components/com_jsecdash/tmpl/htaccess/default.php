@@ -39,6 +39,15 @@ defined('_JEXEC') or die;
                     <label class="form-check-label" for="block_sensitive_files"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_SENSITIVE_FILES'); ?></label>
                 </div>
                 <div class="mb-3">
+                    <label class="form-label" for="force_domain"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN'); ?></label>
+                    <select name="force_domain" id="force_domain" class="form-select">
+                        <option value="none"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN_NONE'); ?></option>
+                        <option value="non_www"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN_NON_WWW'); ?></option>
+                        <option value="www"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN_WWW'); ?></option>
+                    </select>
+                    <div class="form-text"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN_DESC'); ?></div>
+                </div>
+                <div class="mb-3">
                     <label class="form-label"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_CUSTOM_RULES'); ?></label>
                     <textarea name="custom_rules" class="form-control" rows="5" placeholder="# <?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_CUSTOM_RULES_PLACEHOLDER'); ?>"></textarea>
                 </div>

@@ -46,6 +46,7 @@ class HtaccessController extends BaseController
             'protect_htaccess'      => $post->getInt('protect_htaccess', 0),
             'block_xmlrpc'          => $post->getInt('block_xmlrpc', 0),
             'block_sensitive_files' => $post->getInt('block_sensitive_files', 0),
+            'force_domain'          => $post->getCmd('force_domain', 'none'),
             'custom_rules'          => $post->getRaw('custom_rules', ''),
         ];
 

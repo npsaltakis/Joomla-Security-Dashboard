@@ -27,6 +27,10 @@ class HtaccessModel extends BaseDatabaseModel
 
     private const MARKER_END = '# END JSecDash';
 
+    private const MARKER_REDIRECT_START = '# BEGIN JSecDash Redirect';
+
+    private const MARKER_REDIRECT_END = '# END JSecDash Redirect';
+
     /**
      * @return  string
      *
@@ -82,11 +86,24 @@ class HtaccessModel extends BaseDatabaseModel
             $this->backup($existing);
         }
 
-        $managedBlock = $this->buildBlock($options);
-        $stripped     = $this->stripManagedBlock($existing);
-        $newContent   = rtrim($stripped) . "\n\n" . $managedBlock . "\n";
+        $managedBlock  = $this->buildBlock($options);
+        $redirectBlock = $this->buildRedirectBlock($options);
+        $stripped      = trim($this->stripManagedBlocks($existing));
 
-        return (bool) File::write($path, ltrim($newContent));
+        $parts = [];
+
+        // Redirects must run before the Joomla SEF rules, so this block goes first.
+        if ($redirectBlock !== '') {
+            $parts[] = $redirectBlock;
+        }
+
+        if ($stripped !== '') {
+            $parts[] = $stripped;
+        }
+
+        $parts[] = $managedBlock;
+
+        return (bool) File::write($path, implode("\n\n", $parts) . "\n");
     }
 
     /**
@@ -130,12 +147,16 @@ class HtaccessModel extends BaseDatabaseModel
     /**
      * @param   string  $content  Full .htaccess content.
      *
-     * @return  string  Content with the managed block removed.
+     * @return  string  Content with both managed blocks removed.
      *
-     * @since   1.0.0
+     * @since   1.0.5
      */
-    private function stripManagedBlock(string $content): string
+    private function stripManagedBlocks(string $content): string
     {
+        // The redirect markers start with the main markers, so strip the redirect block first.
+        $pattern = '/' . preg_quote(self::MARKER_REDIRECT_START, '/') . '.*?' . preg_quote(self::MARKER_REDIRECT_END, '/') . '/s';
+        $content = (string) preg_replace($pattern, '', $content);
+
         $pattern = '/' . preg_quote(self::MARKER_START, '/') . '.*?' . preg_quote(self::MARKER_END, '/') . '/s';
 
         return (string) preg_replace($pattern, '', $content);
@@ -185,6 +206,43 @@ class HtaccessModel extends BaseDatabaseModel
         }
 
         $lines[] = self::MARKER_END;
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Builds the canonical-domain 301 redirect block, or an empty string when disabled.
+     * This block must be placed before the Joomla SEF rules to see the original URL.
+     *
+     * @param   array  $options  Generator options.
+     *
+     * @return  string
+     *
+     * @since   1.0.5
+     */
+    private function buildRedirectBlock(array $options): string
+    {
+        $mode = $options['force_domain'] ?? 'none';
+
+        if (!\in_array($mode, ['non_www', 'www'], true)) {
+            return '';
+        }
+
+        $lines   = [self::MARKER_REDIRECT_START];
+        $lines[] = '<IfModule mod_rewrite.c>';
+        $lines[] = 'RewriteEngine On';
+
+        if ($mode === 'non_www') {
+            $lines[] = 'RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]';
+            $lines[] = 'RewriteRule ^ %{REQUEST_SCHEME}://%1%{REQUEST_URI} [R=301,L]';
+        } else {
+            $lines[] = 'RewriteCond %{HTTP_HOST} !^www\. [NC]';
+            $lines[] = 'RewriteCond %{HTTP_HOST} !^$';
+            $lines[] = 'RewriteRule ^ %{REQUEST_SCHEME}://www.%{HTTP_HOST}%{REQUEST_URI} [R=301,L]';
+        }
+
+        $lines[] = '</IfModule>';
+        $lines[] = self::MARKER_REDIRECT_END;
 
         return implode("\n", $lines);
     }

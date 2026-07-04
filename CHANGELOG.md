@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.5] - 2026-07-04
+
+### Added
+- New `.htaccess` generator option **Canonical domain redirect (301)**: force all
+  traffic to non-www or www. The rules are written in a separate managed block
+  (`# BEGIN/END JSecDash Redirect`) placed at the **top** of the file — before the
+  Joomla SEF rules — so SEF URLs are preserved in the redirect. Serving a site on
+  both hosts splits SEO signals and breaks cross-origin admin requests such as the
+  Media Manager file listing.
+
 ## [1.0.4] - 2026-06-18
 
 ### Added
@@ -65,6 +75,7 @@ All notable changes to this project are documented here. The format is based on
   audit log and database backup.
 - System plugin with login-failure tracking, IP enforcement and admin-secret URL hardening.
 
+[1.0.5]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.5
 [1.0.4]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.4
 [1.0.3]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.3
 [1.0.2]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.2
