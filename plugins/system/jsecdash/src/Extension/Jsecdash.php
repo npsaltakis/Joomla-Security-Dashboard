@@ -3,6 +3,9 @@
 /**
  * @package     Joomla.Security.Dashboard
  * @subpackage  System.jsecdash
+ *
+ * @copyright   (C) 2026 Joomla Security Dashboard. All rights reserved.
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 namespace Joomla\Plugin\System\Jsecdash\Extension;
@@ -103,7 +106,7 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
 
         // Joomla's login form (site and administrator) posts the username under
         // the plain 'username' key, so this only matches actual login attempts.
-        $username = trim((string) ($_POST['username'] ?? ''));
+        $username = trim($this->getApplication()->getInput()->post->getString('username', ''));
 
         if ($username === '') {
             return;
@@ -176,6 +179,10 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
 
         $engine = new WafEngine($categories, $custom);
 
+        // Deliberately read the raw superglobals rather than Joomla's filtered Input API:
+        // the WAF must see the exact, unsanitised payload to detect attack signatures.
+        // Joomla's default input filtering would strip or mangle the very content
+        // (e.g. tags, SQL keywords) this engine is trying to inspect.
         $params = WafEngine::flatten($_GET)
             + WafEngine::flatten($_POST)
             + WafEngine::flatten($_COOKIE)

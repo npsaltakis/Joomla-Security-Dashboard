@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-07-12
+
+### Fixed
+- Added the required GPL license notice (`@license` docblock tag) to every PHP
+  file across the component and both plugins (37 files) — a JED submission
+  requirement, verified clean with the actual JED Checker extension.
+- Added `<authorUrl>` to all extension manifests.
+- `enforceUsernameLockout()` now reads the submitted username via Joomla's
+  Input API instead of the raw `$_POST` superglobal.
+- Documented (via code comment) why the WAF engine deliberately reads raw
+  `$_GET`/`$_POST`/`$_COOKIE` instead of Joomla's filtered Input API: it needs
+  to see the exact, unsanitised payload to detect attack signatures.
+
 ## [1.1.1] - 2026-07-12
 
 ### Fixed
@@ -121,6 +134,7 @@ All notable changes to this project are documented here. The format is based on
   audit log and database backup.
 - System plugin with login-failure tracking, IP enforcement and admin-secret URL hardening.
 
+[1.1.2]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.2
 [1.1.1]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.1
 [1.1.0]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.0
 [1.0.5]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.5

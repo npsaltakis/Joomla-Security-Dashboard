@@ -3,6 +3,9 @@
 /**
  * @package     Joomla.Security.Dashboard
  * @subpackage  System.jsecdash
+ *
+ * @copyright   (C) 2026 Joomla Security Dashboard. All rights reserved.
+ * @license     GNU General Public License version 2 or later; see LICENSE.txt
  */
 
 namespace Joomla\Plugin\System\Jsecdash\Waf;

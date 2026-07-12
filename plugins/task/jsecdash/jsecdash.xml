@@ -2,10 +2,11 @@
 <extension type="plugin" group="task" method="upgrade">
     <name>plg_task_jsecdash</name>
     <author>Joomla Security Dashboard</author>
+    <authorUrl>https://github.com/npsaltakis/Joomla-Security-Dashboard</authorUrl>
     <creationDate>2026-07-12</creationDate>
     <copyright>(C) 2026 Joomla Security Dashboard</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <version>1.1.1</version>
+    <version>1.1.2</version>
     <description>PLG_TASK_JSECDASH_XML_DESCRIPTION</description>
     <namespace path="src">Joomla\Plugin\Task\Jsecdash</namespace>
     <files>
