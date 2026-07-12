@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-07-12
+
+### Fixed
+- Malware heuristic scan flagged its own signature list as a "known web shell
+  signature string" / "create_function() usage" match — a self-referential
+  false positive, since `ScannerModel`'s rule table stores those strings as
+  literal source code. The dashboard's own component is now always excluded.
+- Same false-positive class affects other security/anti-malware tools that
+  store literal malware signatures for their own scanning purposes (e.g. JED
+  Checker's JAMSS rules, reported on a live site). Added a new, configurable
+  **Malware Scan Exclusions** option (Options → File Scanner) — one path
+  prefix per line, skipped by the heuristic scan only (checksum tracking is
+  unaffected) — pre-populated with the JED Checker path.
+
 ## [1.1.0] - 2026-07-12
 
 ### Added
@@ -107,6 +121,7 @@ All notable changes to this project are documented here. The format is based on
   audit log and database backup.
 - System plugin with login-failure tracking, IP enforcement and admin-secret URL hardening.
 
+[1.1.1]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.1
 [1.1.0]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.0
 [1.0.5]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.5
 [1.0.4]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.4

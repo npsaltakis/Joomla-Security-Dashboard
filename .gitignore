@@ -11,6 +11,7 @@ administrator/components/com_jsecdash/tmp/
 .idea/
 .vscode/
 *.sublime-*
+.playwright-mcp/
 
 # OS
 Thumbs.db

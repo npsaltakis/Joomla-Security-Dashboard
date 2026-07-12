@@ -48,6 +48,14 @@ class ScannerModel extends BaseDatabaseModel
     private const EXCLUDED_DIRS = ['cache', 'tmp', 'logs', '.git', 'node_modules'];
 
     /**
+     * Default path prefixes skipped by the malware heuristic scan (see
+     * {@see getMalwareScanExclusions()}). JED Checker's JAMSS rules file is a
+     * known, common false positive: it stores web-shell/malware signature
+     * strings as literal source code for its own scanning purposes.
+     */
+    private const MALWARE_SCAN_EXCLUSIONS = ['administrator/components/com_jedchecker/'];
+
+    /**
      * Files larger than this are skipped by the malware heuristic scan; a
      * legitimate PHP/JS source file is essentially never this large, while
      * skipping large minified/vendor files keeps the scan fast and avoids
@@ -385,6 +393,15 @@ class ScannerModel extends BaseDatabaseModel
         // themselves as literal source code, which would otherwise always self-match.
         if (str_starts_with($relative, 'administrator/components/com_jsecdash/')) {
             return null;
+        }
+
+        // Other security/anti-malware tools (e.g. JED Checker's JAMSS rules) have the
+        // same problem: their own rule files store malware signature strings as literal
+        // source code. Skip configured/known exclusions rather than flagging them.
+        foreach ($this->getMalwareScanExclusions() as $exclusion) {
+            if ($exclusion !== '' && str_starts_with($relative, $exclusion)) {
+                return null;
+            }
         }
 
         $abs = JPATH_ROOT . '/' . $relative;
@@ -1002,5 +1019,25 @@ class ScannerModel extends BaseDatabaseModel
         $list       = array_filter(array_map('trim', explode(',', $configured)));
 
         return $list ?: self::EXCLUDED_DIRS;
+    }
+
+    /**
+     * Returns the list of path prefixes to skip during the malware heuristic
+     * scan only (checksum tracking is unaffected), read from the component
+     * options with a sensible fallback to the built-in default. Other
+     * security/anti-malware tools commonly ship rule files that store malware
+     * signature strings as literal source code (e.g. JED Checker's JAMSS
+     * rules), which would otherwise always self-match.
+     *
+     * @return  string[]
+     *
+     * @since   1.1.1
+     */
+    private function getMalwareScanExclusions(): array
+    {
+        $configured = (string) ComponentHelper::getParams('com_jsecdash')->get('malware_scan_exclusions', '');
+        $list       = array_filter(array_map('trim', preg_split('/[\r\n]+/', $configured, -1, PREG_SPLIT_NO_EMPTY) ?: []));
+
+        return $list ?: self::MALWARE_SCAN_EXCLUSIONS;
     }
 }

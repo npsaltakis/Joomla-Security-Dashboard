@@ -21,6 +21,15 @@
             default="cache,tmp,logs,.git,node_modules"
             filter="string"
         />
+        <field
+            name="malware_scan_exclusions"
+            type="textarea"
+            rows="3"
+            label="COM_JSECDASH_CONFIG_MALWARE_EXCLUSIONS_LABEL"
+            description="COM_JSECDASH_CONFIG_MALWARE_EXCLUSIONS_DESC"
+            default="administrator/components/com_jedchecker/"
+            filter="raw"
+        />
     </fieldset>
 
     <fieldset
