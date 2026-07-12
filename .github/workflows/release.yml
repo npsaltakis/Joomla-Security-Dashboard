@@ -41,3 +41,4 @@ jobs:
             dist/pkg_jsecdash-*.zip
             dist/com_jsecdash.zip
             dist/plg_system_jsecdash.zip
+            dist/plg_task_jsecdash.zip

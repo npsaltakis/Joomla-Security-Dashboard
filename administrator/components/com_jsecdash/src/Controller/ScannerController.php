@@ -193,7 +193,7 @@ class ScannerController extends BaseController
 
         $mode = $this->input->post->getCmd('mode', '');
 
-        if (!\in_array($mode, ['baseline', 'scan'], true)) {
+        if (!\in_array($mode, ['baseline', 'scan', 'malware'], true)) {
             $this->jsonResponse(['error' => 'Invalid mode.']);
 
             return;

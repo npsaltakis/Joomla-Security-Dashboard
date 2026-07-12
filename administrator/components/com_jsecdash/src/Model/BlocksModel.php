@@ -211,4 +211,53 @@ class BlocksModel extends BaseDatabaseModel
 
         $db->setQuery($query)->execute();
     }
+
+    /**
+     * Returns the usernames currently locked out by the distributed brute-force
+     * protection, most recent first.
+     *
+     * @return  array
+     *
+     * @since   1.1.0
+     */
+    public function getUserLockouts(): array
+    {
+        $db  = $this->getDatabase();
+        $now = Factory::getDate()->toSql();
+
+        $query = $db->getQuery(true)
+            ->select('*')
+            ->from($db->quoteName('#__jsecdash_user_lockouts'))
+            ->where($db->quoteName('expires') . ' > :now')
+            ->bind(':now', $now)
+            ->order($db->quoteName('created') . ' DESC');
+
+        return $db->setQuery($query)->loadObjectList() ?: [];
+    }
+
+    /**
+     * Lifts username lockouts by id, allowing the account to log in again
+     * immediately.
+     *
+     * @param   array  $ids  Array of lockout ids to delete.
+     *
+     * @return  void
+     *
+     * @since   1.1.0
+     */
+    public function unlockUsernames(array $ids): void
+    {
+        $ids = array_filter(array_map('intval', $ids));
+
+        if (empty($ids)) {
+            return;
+        }
+
+        $db    = $this->getDatabase();
+        $query = $db->getQuery(true)
+            ->delete($db->quoteName('#__jsecdash_user_lockouts'))
+            ->whereIn($db->quoteName('id'), $ids);
+
+        $db->setQuery($query)->execute();
+    }
 }

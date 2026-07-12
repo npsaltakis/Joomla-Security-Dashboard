@@ -5,7 +5,7 @@
     <creationDate>2026-06-16</creationDate>
     <copyright>(C) 2026 Joomla Security Dashboard</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
-    <version>1.0.5</version>
+    <version>1.1.0</version>
     <description>PLG_SYSTEM_JSECDASH_XML_DESCRIPTION</description>
     <namespace path="src">Joomla\Plugin\System\Jsecdash</namespace>
     <files>
@@ -77,6 +77,38 @@
                     label="PLG_SYSTEM_JSECDASH_FIELD_WHITELIST_IPS_LABEL"
                     description="PLG_SYSTEM_JSECDASH_FIELD_WHITELIST_IPS_DESC"
                     filter="raw"
+                />
+            </fieldset>
+            <fieldset name="usernamelockout" label="PLG_SYSTEM_JSECDASH_FIELDSET_USERNAME_LOCKOUT">
+                <field
+                    name="enable_username_lockout"
+                    type="radio"
+                    layout="joomla.form.field.radio.switcher"
+                    label="PLG_SYSTEM_JSECDASH_FIELD_ENABLE_USERNAME_LOCKOUT_LABEL"
+                    description="PLG_SYSTEM_JSECDASH_FIELD_ENABLE_USERNAME_LOCKOUT_DESC"
+                    default="1"
+                    filter="integer"
+                >
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field
+                    name="username_lockout_attempts"
+                    type="number"
+                    label="PLG_SYSTEM_JSECDASH_FIELD_USERNAME_LOCKOUT_ATTEMPTS_LABEL"
+                    description="PLG_SYSTEM_JSECDASH_FIELD_USERNAME_LOCKOUT_ATTEMPTS_DESC"
+                    default="10"
+                    filter="integer"
+                    showon="enable_username_lockout:1"
+                />
+                <field
+                    name="username_lockout_minutes"
+                    type="number"
+                    label="PLG_SYSTEM_JSECDASH_FIELD_USERNAME_LOCKOUT_MINUTES_LABEL"
+                    description="PLG_SYSTEM_JSECDASH_FIELD_USERNAME_LOCKOUT_MINUTES_DESC"
+                    default="30"
+                    filter="integer"
+                    showon="enable_username_lockout:1"
                 />
             </fieldset>
             <fieldset name="alerts" label="PLG_SYSTEM_JSECDASH_FIELDSET_ALERTS">

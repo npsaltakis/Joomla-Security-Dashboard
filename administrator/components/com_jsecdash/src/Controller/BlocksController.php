@@ -82,6 +82,32 @@ class BlocksController extends BaseController
     }
 
     /**
+     * @return  void
+     *
+     * @since   1.1.0
+     */
+    public function unlockUsername(): void
+    {
+        $this->checkToken('post');
+
+        if (!$this->app->getIdentity()->authorise('core.manage', 'com_jsecdash')) {
+            $this->app->enqueueMessage(Text::_('JERROR_ALERTNOAUTHOR'), 'error');
+            $this->setRedirect(Route::_('index.php?option=com_jsecdash&view=blocks', false));
+
+            return;
+        }
+
+        $ids = $this->input->post->get('lid', [], 'array');
+
+        /** @var BlocksModel $model */
+        $model = $this->getModel('Blocks');
+        $model->unlockUsernames($ids);
+
+        $this->setMessage(Text::_('COM_JSECDASH_BLOCKS_UNLOCKED'));
+        $this->setRedirect(Route::_('index.php?option=com_jsecdash&view=blocks', false));
+    }
+
+    /**
      * @param   string  $name    The model name.
      * @param   string  $prefix  The class prefix.
      * @param   array   $config  Configuration array for model.

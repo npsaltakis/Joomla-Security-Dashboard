@@ -47,6 +47,13 @@ class HtaccessController extends BaseController
             'block_xmlrpc'          => $post->getInt('block_xmlrpc', 0),
             'block_sensitive_files' => $post->getInt('block_sensitive_files', 0),
             'force_domain'          => $post->getCmd('force_domain', 'none'),
+            'header_xcto'               => $post->getInt('header_xcto', 0),
+            'header_frame_options'      => $post->getCmd('header_frame_options', 'none'),
+            'header_referrer_policy'    => $post->getCmd('header_referrer_policy', 'none'),
+            'header_permissions_policy' => $post->getInt('header_permissions_policy', 0),
+            'header_hsts'               => $post->getInt('header_hsts', 0),
+            'header_csp'                => $post->getInt('header_csp', 0),
+            'csp_policy'                => $post->getRaw('csp_policy', ''),
             'custom_rules'          => $post->getRaw('custom_rules', ''),
         ];
 

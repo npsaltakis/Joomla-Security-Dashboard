@@ -47,6 +47,52 @@ defined('_JEXEC') or die;
                     </select>
                     <div class="form-text"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_FORCE_DOMAIN_DESC'); ?></div>
                 </div>
+
+                <hr>
+                <h6><?php echo Text::_('COM_JSECDASH_HTACCESS_HEADERS_TITLE'); ?></h6>
+                <p class="form-text"><?php echo Text::_('COM_JSECDASH_HTACCESS_HEADERS_DESC'); ?></p>
+
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="header_xcto" id="header_xcto" value="1" checked>
+                    <label class="form-check-label" for="header_xcto"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_XCTO'); ?></label>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="header_frame_options"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_FRAME_OPTIONS'); ?></label>
+                    <select name="header_frame_options" id="header_frame_options" class="form-select">
+                        <option value="none"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_NONE'); ?></option>
+                        <option value="SAMEORIGIN" selected>SAMEORIGIN</option>
+                        <option value="DENY">DENY</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="header_referrer_policy"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_REFERRER_POLICY'); ?></label>
+                    <select name="header_referrer_policy" id="header_referrer_policy" class="form-select">
+                        <option value="none"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_NONE'); ?></option>
+                        <option value="strict-origin-when-cross-origin" selected>strict-origin-when-cross-origin</option>
+                        <option value="no-referrer">no-referrer</option>
+                        <option value="same-origin">same-origin</option>
+                        <option value="strict-origin">strict-origin</option>
+                    </select>
+                </div>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="header_permissions_policy" id="header_permissions_policy" value="1" checked>
+                    <label class="form-check-label" for="header_permissions_policy"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_PERMISSIONS_POLICY'); ?></label>
+                </div>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="header_hsts" id="header_hsts" value="1">
+                    <label class="form-check-label" for="header_hsts"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_HSTS'); ?></label>
+                    <div class="form-text text-warning"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_HSTS_WARNING'); ?></div>
+                </div>
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" name="header_csp" id="header_csp" value="1">
+                    <label class="form-check-label" for="header_csp"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_CSP'); ?></label>
+                </div>
+                <div class="mb-3">
+                    <textarea name="csp_policy" class="form-control" rows="3"
+                        placeholder="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; object-src 'none'; frame-ancestors 'self'"></textarea>
+                    <div class="form-text text-warning"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_HEADER_CSP_WARNING'); ?></div>
+                </div>
+
                 <div class="mb-3">
                     <label class="form-label"><?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_CUSTOM_RULES'); ?></label>
                     <textarea name="custom_rules" class="form-control" rows="5" placeholder="# <?php echo Text::_('COM_JSECDASH_HTACCESS_OPT_CUSTOM_RULES_PLACEHOLDER'); ?>"></textarea>

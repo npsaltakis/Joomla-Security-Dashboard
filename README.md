@@ -24,10 +24,13 @@
 A security suite for **Joomla 5 and Joomla 6**, delivered as a single installable package containing:
 
 - **`com_jsecdash`** — administrator component (dashboard UI): security health check, IP
-  blocks, **Web Application Firewall**, `.htaccess` generator, file integrity scanner,
-  audit log and database backup.
-- **`plg_system_jsecdash`** — system plugin (the enforcement engine): login lockout,
-  IP blocking, admin-secret URL, and the WAF request inspection / logging.
+  blocks, **Web Application Firewall**, `.htaccess` generator (incl. security headers),
+  file integrity & malware scanner, audit log and database backup.
+- **`plg_system_jsecdash`** — system plugin (the enforcement engine): login lockout
+  (per-IP and per-username), IP blocking, admin-secret URL, and the WAF request
+  inspection / logging.
+- **`plg_task_jsecdash`** — task plugin: adds a routine to System → Scheduled Tasks
+  that runs the file integrity and malware scans on a schedule and emails a report.
 
 ## ✨ Features
 
@@ -37,8 +40,8 @@ A security suite for **Joomla 5 and Joomla 6**, delivered as a single installabl
 | 🩺 | **Health Check** | Environment & configuration audit with a 0–100 security score and recommendations. |
 | ⛔ | **IP Blocks** | Manual & automatic blocking of single IPs, CIDR ranges and hyphenated ranges. |
 | 🛡️ | **Web Application Firewall** | Inspects every request for SQLi, XSS, LFI/traversal, command injection, scanners and known exploit paths. Detect / Block modes, logging and escalation to IP blocks. |
-| 📄 | **.htaccess Generator** | One-click hardening rules with automatic timestamped backups & restore. |
-| 🔎 | **File Scanner** | SHA-256 baseline & integrity scan with quarantine/restore of suspicious files. |
+| 📄 | **.htaccess Generator** | One-click hardening rules, security headers (CSP, HSTS, X-Frame-Options, ...) and automatic timestamped backups & restore. |
+| 🔎 | **File Scanner** | SHA-256 baseline & integrity scan plus a malware/web-shell heuristic scan, with quarantine/restore of suspicious files. Can run on a schedule via `plg_task_jsecdash`. |
 | 📝 | **Audit Log** | Reviews recent administrator/user activity from the core action log. |
 | 💾 | **Database Backup** | On-demand SQL dumps of all site tables, stored in a protected folder. |
 
@@ -68,8 +71,10 @@ A security suite for **Joomla 5 and Joomla 6**, delivered as a single installabl
 
 Download the latest **`pkg_jsecdash-<version>.zip`** from the
 [Releases](https://github.com/npsaltakis/Joomla-Security-Dashboard/releases) page and install it
-via **System → Install → Extensions**. The package installs both the component and the system
-plugin. After installing, enable the *System – Joomla Security Dashboard* plugin.
+via **System → Install → Extensions**. The package installs the component, the system plugin and
+the task plugin. After installing, enable the *System – Joomla Security Dashboard* plugin (and,
+optionally, create a scheduled task under **System → Scheduled Tasks** using the *Security
+Dashboard: File Integrity & Malware Scan* routine).
 
 ## 🔄 Updates
 
@@ -91,6 +96,7 @@ on update (the plugin manifest declares `<update><schemas>`). All statements use
 `CREATE TABLE IF NOT EXISTS` so they are safe to re-run.
 
 > **1.0.1** adds the `#__jsecdash_waf_log` table (WAF event log).
+> **1.1.0** adds the `#__jsecdash_user_lockouts` table (per-username brute-force lockout).
 
 ## 🛠️ Building from source
 
@@ -103,8 +109,9 @@ Produces in `dist/`:
 | File | Purpose |
 | --- | --- |
 | `com_jsecdash.zip` | component only |
-| `plg_system_jsecdash.zip` | plugin only |
-| `pkg_jsecdash-<version>.zip` | **the package** — installs/updates both at once |
+| `plg_system_jsecdash.zip` | system plugin only |
+| `plg_task_jsecdash.zip` | task (scheduler) plugin only |
+| `pkg_jsecdash-<version>.zip` | **the package** — installs/updates all three at once |
 
 ### Automated releases
 
@@ -124,6 +131,7 @@ git push origin main --tags
 ```
 administrator/components/com_jsecdash/   # component source
 plugins/system/jsecdash/                 # system plugin source (incl. sql/updates)
+plugins/task/jsecdash/                   # task (scheduler) plugin source
 pkg_jsecdash.xml                          # package manifest
 updates/pkg_jsecdash.xml                  # Joomla update-server manifest
 build/build.ps1                           # builds installable ZIPs into dist/

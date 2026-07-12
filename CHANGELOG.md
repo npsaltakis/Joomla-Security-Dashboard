@@ -4,6 +4,38 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-07-12
+
+### Added
+- **.htaccess generator: security headers.** New options to send
+  `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a conservative
+  `Permissions-Policy`, `Strict-Transport-Security` (HSTS) and an optional,
+  admin-authored `Content-Security-Policy`, all wrapped in a single
+  `<IfModule mod_headers.c>` block. HSTS and CSP default to **off** and carry
+  in-UI warnings, since either can break a site that isn't fully HTTPS or hasn't
+  had its policy tested.
+- **File Scanner: malware/web-shell heuristic scan.** A new "Malware Scan" pass
+  (chunked AJAX job in the UI, or `ScannerModel::scanMalware()` for automation)
+  scans every tracked file's *content* for common web-shell and obfuscation
+  patterns (eval+base64/gzinflate chains, `create_function`, the removed
+  `preg_replace` `/e` modifier, shell-exec/file-write sinks fed directly from
+  request input, known web-shell signature strings, `chr()`-chain and hex-blob
+  obfuscation). This is independent of the checksum baseline, so a malicious
+  file that was already present when the baseline was taken can still be found.
+  Flagged files can be quarantined from the same results list.
+- **New `plg_task_jsecdash` task plugin.** Adds a routine to
+  System → Scheduled Tasks that runs the file integrity scan (creating the
+  baseline automatically on its first run) and, optionally, the malware
+  heuristic scan, emailing a report when changes or suspicious files are found.
+- **Per-username brute-force lockout.** In addition to the existing per-IP
+  lockout, a username that accumulates too many failed attempts *across any
+  combination of IP addresses* within the attempt window is now locked out
+  directly, closing the gap where an attacker spreads a brute-force attack
+  across many IPs to dodge the per-IP threshold. New "Locked Usernames" panel
+  on the IP Blocks page to review and manually unlift a lockout (usernames are
+  never blocked while a session is already authenticated, and a successful
+  login always clears the lockout for that account).
+
 ## [1.0.5] - 2026-07-04
 
 ### Added
@@ -75,6 +107,7 @@ All notable changes to this project are documented here. The format is based on
   audit log and database backup.
 - System plugin with login-failure tracking, IP enforcement and admin-secret URL hardening.
 
+[1.1.0]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.1.0
 [1.0.5]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.5
 [1.0.4]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.4
 [1.0.3]: https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/tag/v1.0.3

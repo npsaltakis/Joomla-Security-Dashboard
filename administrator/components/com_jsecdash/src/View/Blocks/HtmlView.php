@@ -36,6 +36,12 @@ class HtmlView extends BaseHtmlView
     protected $attempts;
 
     /**
+     * @var  array
+     * @since  1.1.0
+     */
+    protected $userLockouts;
+
+    /**
      * @param   string  $tpl  The name of the template file to parse.
      *
      * @return  void
@@ -45,9 +51,10 @@ class HtmlView extends BaseHtmlView
     public function display($tpl = null): void
     {
         /** @var BlocksModel $model */
-        $model          = $this->getModel();
-        $this->items    = $model->getItems();
-        $this->attempts = $model->getRecentAttempts();
+        $model              = $this->getModel();
+        $this->items        = $model->getItems();
+        $this->attempts     = $model->getRecentAttempts();
+        $this->userLockouts = $model->getUserLockouts();
 
         $this->addToolbar();
 

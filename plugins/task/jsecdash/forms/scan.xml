@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fields name="params">
+        <fieldset name="task_params">
+            <field
+                name="run_malware_scan"
+                type="radio"
+                layout="joomla.form.field.radio.switcher"
+                label="PLG_TASK_JSECDASH_LABEL_RUN_MALWARE_SCAN"
+                description="PLG_TASK_JSECDASH_LABEL_RUN_MALWARE_SCAN_DESC"
+                default="1"
+                filter="integer"
+            >
+                <option value="0">JNO</option>
+                <option value="1">JYES</option>
+            </field>
+            <field
+                name="notify_only_on_change"
+                type="radio"
+                layout="joomla.form.field.radio.switcher"
+                label="PLG_TASK_JSECDASH_LABEL_NOTIFY_ONLY_ON_CHANGE"
+                description="PLG_TASK_JSECDASH_LABEL_NOTIFY_ONLY_ON_CHANGE_DESC"
+                default="1"
+                filter="integer"
+            >
+                <option value="0">JNO</option>
+                <option value="1">JYES</option>
+            </field>
+            <field
+                name="email_recipients"
+                type="textarea"
+                rows="3"
+                label="PLG_TASK_JSECDASH_LABEL_EMAIL_RECIPIENTS"
+                description="PLG_TASK_JSECDASH_LABEL_EMAIL_RECIPIENTS_DESC"
+                filter="raw"
+            />
+        </fieldset>
+    </fields>
+</form>

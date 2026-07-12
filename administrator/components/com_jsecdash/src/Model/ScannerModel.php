@@ -48,6 +48,69 @@ class ScannerModel extends BaseDatabaseModel
     private const EXCLUDED_DIRS = ['cache', 'tmp', 'logs', '.git', 'node_modules'];
 
     /**
+     * Files larger than this are skipped by the malware heuristic scan; a
+     * legitimate PHP/JS source file is essentially never this large, while
+     * skipping large minified/vendor files keeps the scan fast and avoids
+     * noisy false positives in bundled/minified code.
+     */
+    private const MAX_HEURISTIC_SCAN_BYTES = 2 * 1024 * 1024;
+
+    /**
+     * Heuristic malware/web-shell signatures, each [id, human-readable label, regex].
+     * These are pattern-based indicators, not proof of compromise: a match means
+     * "this file deserves a closer look", not "this file is malicious". They are
+     * run in addition to (not instead of) the checksum-based integrity scan, so
+     * that a malicious file already present at baseline time can still be found.
+     */
+    private const HEURISTIC_RULES = [
+        [
+            'JS-MW-1',
+            'Code-execution sink fed directly by a decoding/obfuscation function',
+            '/\b(?:eval|assert|create_function|call_user_func(?:_array)?)\s*\(\s*(?:base64_decode|gzinflate|gzuncompress|gzdecode|str_rot13|convert_uudecode)\s*\(/i',
+        ],
+        [
+            'JS-MW-2',
+            'create_function() usage (deprecated, commonly abused for dynamic code execution)',
+            '/\bcreate_function\s*\(/i',
+        ],
+        [
+            'JS-MW-3',
+            'preg_replace() using the removed/deprecated "/e" (eval) modifier',
+            '/preg_replace\s*\(\s*[\'"][^\'"]*\/[a-zA-Z]*e[a-zA-Z]*[\'"]/i',
+        ],
+        [
+            'JS-MW-4',
+            'Shell/process execution function called directly with request input',
+            '/\b(?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)\s*\(\s*\$_(?:GET|POST|REQUEST|COOKIE|SERVER)/i',
+        ],
+        [
+            'JS-MW-5',
+            'File write function fed directly from request input (possible file-drop web shell)',
+            '/\b(?:file_put_contents|fwrite|fputs)\s*\([^,]+,\s*\$_(?:GET|POST|REQUEST)/i',
+        ],
+        [
+            'JS-MW-6',
+            'Dynamic function call built directly from request input (variable function/variable-variable)',
+            '/\$(?:\{\$_(?:GET|POST|REQUEST|COOKIE)\[[^\]]+\]\}|_(?:GET|POST|REQUEST|COOKIE)\[[^\]]+\])\s*\(/i',
+        ],
+        [
+            'JS-MW-7',
+            'Long chr()-concatenation chain, a common technique to obfuscate a function or string name',
+            '/(?:chr\(\d{1,3}\)\s*\.\s*){6,}chr\(\d{1,3}\)/i',
+        ],
+        [
+            'JS-MW-8',
+            'Known web shell signature string',
+            '/\b(?:c99shell|r57shell|WSO\s*shell|b374k|FilesMan|Indoxploit|Alfa\s*Shell|China\s*Chopper|Weevely|P0wny|Cknife)\b/i',
+        ],
+        [
+            'JS-MW-9',
+            'Large hex-escaped byte string, a common technique to obfuscate payload code',
+            '/(?:\\\\x[0-9a-fA-F]{2}){40,}/',
+        ],
+    ];
+
+    /**
      * @return  array
      *
      * @since   1.0.0
@@ -273,6 +336,98 @@ class ScannerModel extends BaseDatabaseModel
         }
 
         return $files;
+    }
+
+    /**
+     * Runs the malware/web-shell heuristic scan synchronously over every
+     * currently tracked file (regardless of baseline status), so that files
+     * which were already present -- and already malicious -- at baseline time
+     * are still found. Intended for CLI/scheduled use where there is no
+     * request timeout to work around; the admin UI instead drives this via
+     * the chunked {@see startJob()}/{@see stepJob()} job with mode 'malware'.
+     *
+     * @return  array  [relativePath => [rule_id, ...]] for every flagged file.
+     *
+     * @since   1.1.0
+     */
+    public function scanMalware(): array
+    {
+        if (\function_exists('set_time_limit')) {
+            @set_time_limit(0);
+        }
+
+        $flags = [];
+
+        foreach ($this->enumerate() as $relative) {
+            $hit = $this->heuristicScanFile($relative);
+
+            if ($hit !== null) {
+                $flags[$relative] = $hit;
+            }
+        }
+
+        return $flags;
+    }
+
+    /**
+     * Runs the heuristic malware signatures against a single tracked file's
+     * content. Oversized or unreadable files are silently skipped.
+     *
+     * @param   string  $relative  Path relative to the site root.
+     *
+     * @return  string[]|null  Matched rule ids, or null when clean/skipped.
+     *
+     * @since   1.1.0
+     */
+    private function heuristicScanFile(string $relative): ?array
+    {
+        // Skip the dashboard's own component: it stores the signature strings/regexes
+        // themselves as literal source code, which would otherwise always self-match.
+        if (str_starts_with($relative, 'administrator/components/com_jsecdash/')) {
+            return null;
+        }
+
+        $abs = JPATH_ROOT . '/' . $relative;
+
+        if (!is_file($abs) || (@filesize($abs) ?: 0) > self::MAX_HEURISTIC_SCAN_BYTES) {
+            return null;
+        }
+
+        $content = @file_get_contents($abs);
+
+        if ($content === false || $content === '') {
+            return null;
+        }
+
+        $hits = [];
+
+        foreach (self::HEURISTIC_RULES as [$id, $label, $pattern]) {
+            if (@preg_match($pattern, $content)) {
+                $hits[] = $id;
+            }
+        }
+
+        return $hits ?: null;
+    }
+
+    /**
+     * Returns the human-readable label for a heuristic rule id.
+     *
+     * @param   string  $ruleId  The rule id (e.g. 'JS-MW-1').
+     *
+     * @return  string
+     *
+     * @since   1.1.0
+     */
+    public static function heuristicLabel(string $ruleId): string
+    {
+        foreach (self::HEURISTIC_RULES as [$id, $label, $pattern]) {
+            if ($id === $ruleId) {
+                return $label;
+            }
+        }
+
+        return $ruleId;
     }
 
     /**
@@ -639,6 +794,7 @@ class ScannerModel extends BaseDatabaseModel
             'added'    => [],
             'modified' => [],
             'deleted'  => [],
+            'flags'    => [],
         ];
 
         $db = $this->getDatabase();
@@ -713,7 +869,18 @@ class ScannerModel extends BaseDatabaseModel
 
         foreach ($slice as $relative) {
             $current = $relative;
-            $info    = $this->hashOne($relative);
+
+            if ($state['mode'] === 'malware') {
+                $hit = $this->heuristicScanFile($relative);
+
+                if ($hit !== null) {
+                    $state['flags'][$relative] = $hit;
+                }
+
+                continue;
+            }
+
+            $info = $this->hashOne($relative);
 
             if ($state['mode'] === 'baseline') {
                 if ($info !== null) {
@@ -766,6 +933,16 @@ class ScannerModel extends BaseDatabaseModel
                     ])
                     ->values(implode(',', [$db->quote(self::META_KEY), $db->quote($now->toSql()), 0, $db->quote($now->toSql())]));
                 $db->setQuery($meta)->execute();
+            } elseif ($state['mode'] === 'malware') {
+                ksort($state['flags']);
+
+                Factory::getApplication()->setUserState(
+                    'com_jsecdash.scanner.malware_results',
+                    [
+                        'flags' => $state['flags'],
+                        'total' => $total,
+                    ]
+                );
             } else {
                 sort($state['added']);
                 sort($state['modified']);

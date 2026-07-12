@@ -201,6 +201,18 @@ class HtaccessModel extends BaseDatabaseModel
             $lines[] = '</FilesMatch>';
         }
 
+        $headerLines = $this->buildHeaderLines($options);
+
+        if (!empty($headerLines)) {
+            $lines[] = '<IfModule mod_headers.c>';
+
+            foreach ($headerLines as $headerLine) {
+                $lines[] = '    ' . $headerLine;
+            }
+
+            $lines[] = '</IfModule>';
+        }
+
         if (!empty($options['custom_rules'])) {
             $lines[] = trim((string) $options['custom_rules']);
         }
@@ -208,6 +220,55 @@ class HtaccessModel extends BaseDatabaseModel
         $lines[] = self::MARKER_END;
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Builds the list of `Header always set ...` directives requested by the options,
+     * to be wrapped in a single `<IfModule mod_headers.c>` block.
+     *
+     * @param   array  $options  Generator options.
+     *
+     * @return  string[]
+     *
+     * @since   1.0.6
+     */
+    private function buildHeaderLines(array $options): array
+    {
+        $lines = [];
+
+        if (!empty($options['header_xcto'])) {
+            $lines[] = 'Header always set X-Content-Type-Options "nosniff"';
+        }
+
+        $frameOption = (string) ($options['header_frame_options'] ?? 'none');
+
+        if (\in_array($frameOption, ['SAMEORIGIN', 'DENY'], true)) {
+            $lines[] = 'Header always set X-Frame-Options "' . $frameOption . '"';
+        }
+
+        $referrerPolicy = (string) ($options['header_referrer_policy'] ?? 'none');
+
+        if ($referrerPolicy !== 'none' && $referrerPolicy !== '') {
+            $lines[] = 'Header always set Referrer-Policy "' . $referrerPolicy . '"';
+        }
+
+        if (!empty($options['header_permissions_policy'])) {
+            $lines[] = 'Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()"';
+        }
+
+        if (!empty($options['header_hsts'])) {
+            $lines[] = 'Header always set Strict-Transport-Security "max-age=15768000; includeSubDomains"';
+        }
+
+        $csp = trim((string) ($options['csp_policy'] ?? ''));
+
+        if (!empty($options['header_csp']) && $csp !== '') {
+            // Collapse to a single line and escape any stray double quotes.
+            $csp = str_replace('"', '\"', preg_replace('/\s+/', ' ', $csp));
+            $lines[] = 'Header always set Content-Security-Policy "' . $csp . '"';
+        }
+
+        return $lines;
     }
 
     /**

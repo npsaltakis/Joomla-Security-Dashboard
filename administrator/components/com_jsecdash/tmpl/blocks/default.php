@@ -92,6 +92,42 @@ defined('_JEXEC') or die;
         </div>
     </div>
 
+    <div class="card mb-3">
+        <div class="card-header"><?php echo Text::_('COM_JSECDASH_BLOCKS_LOCKED_USERNAMES_TITLE'); ?></div>
+        <div class="card-body">
+            <?php if (empty($this->userLockouts)) : ?>
+                <p class="text-muted mb-0"><?php echo Text::_('COM_JSECDASH_BLOCKS_LOCKED_USERNAMES_NONE'); ?></p>
+            <?php else : ?>
+                <form action="<?php echo Route::_('index.php?option=com_jsecdash&task=blocks.unlockUsername'); ?>" method="post">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th><?php echo Text::_('COM_JSECDASH_FIELD_USERNAME'); ?></th>
+                                <th><?php echo Text::_('COM_JSECDASH_FIELD_REASON'); ?></th>
+                                <th><?php echo Text::_('COM_JSECDASH_FIELD_CREATED'); ?></th>
+                                <th><?php echo Text::_('COM_JSECDASH_FIELD_EXPIRES'); ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($this->userLockouts as $lock) : ?>
+                                <tr>
+                                    <td><input type="checkbox" name="lid[]" value="<?php echo (int) $lock->id; ?>"></td>
+                                    <td><?php echo $this->escape($lock->username); ?></td>
+                                    <td><?php echo $this->escape($lock->reason); ?></td>
+                                    <td><?php echo HTMLHelper::_('date', $lock->created, Text::_('DATE_FORMAT_LC4')); ?></td>
+                                    <td><?php echo HTMLHelper::_('date', $lock->expires, Text::_('DATE_FORMAT_LC4')); ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <button type="submit" class="btn btn-warning"><?php echo Text::_('COM_JSECDASH_BLOCKS_UNLOCK_BUTTON'); ?></button>
+                    <?php echo HTMLHelper::_('form.token'); ?>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header"><?php echo Text::_('COM_JSECDASH_DASH_TOP_IPS'); ?></div>
         <div class="card-body">

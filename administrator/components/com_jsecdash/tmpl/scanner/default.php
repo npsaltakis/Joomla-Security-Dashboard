@@ -8,13 +8,15 @@
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
+use Joomla\Component\Jsecdash\Administrator\Model\ScannerModel;
 
 defined('_JEXEC') or die;
 
 /** @var \Joomla\Component\Jsecdash\Administrator\View\Scanner\HtmlView $this */
-$info        = $this->baselineInfo;
-$results     = $this->results;
-$quarantined = $this->quarantined;
+$info           = $this->baselineInfo;
+$results        = $this->results;
+$quarantined    = $this->quarantined;
+$malwareResults = $this->malwareResults;
 
 $jsStrings = [
     'starting'        => Text::_('COM_JSECDASH_SCANNER_PROGRESS_STARTING'),
@@ -43,6 +45,9 @@ $jsStrings = [
                 <button type="button" id="jsd-baseline" class="btn btn-primary"><?php echo Text::_('COM_JSECDASH_SCANNER_BASELINE_BUTTON'); ?></button>
                 <button type="button" id="jsd-scan" class="btn btn-success" <?php echo $info['baseline_time'] ? '' : 'disabled'; ?>>
                     <?php echo Text::_('COM_JSECDASH_SCANNER_SCAN_BUTTON'); ?>
+                </button>
+                <button type="button" id="jsd-malware" class="btn btn-outline-danger">
+                    <?php echo Text::_('COM_JSECDASH_SCANNER_MALWARE_BUTTON'); ?>
                 </button>
             </div>
             <div id="jsd-progress" class="d-none mb-1">
@@ -91,6 +96,41 @@ $jsStrings = [
 
                 <?php if (empty($results['added']) && empty($results['modified']) && empty($results['deleted'])) : ?>
                     <p class="text-success mb-0"><?php echo Text::_('COM_JSECDASH_SCANNER_NO_CHANGES'); ?></p>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($malwareResults) : ?>
+        <div class="card mb-3">
+            <div class="card-header"><?php echo Text::_('COM_JSECDASH_SCANNER_MALWARE_RESULTS_TITLE'); ?></div>
+            <div class="card-body">
+                <p class="text-muted"><small><?php echo Text::_('COM_JSECDASH_SCANNER_MALWARE_NOTE'); ?></small></p>
+                <?php if (empty($malwareResults['flags'])) : ?>
+                    <p class="text-success mb-0"><?php echo Text::_('COM_JSECDASH_SCANNER_MALWARE_NONE'); ?></p>
+                <?php else : ?>
+                    <ul class="list-unstyled mb-0">
+                        <?php foreach ($malwareResults['flags'] as $path => $ruleIds) : ?>
+                            <li class="border-bottom py-2">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <code><?php echo $this->escape($path); ?></code>
+                                    <form action="<?php echo Route::_('index.php?option=com_jsecdash&task=scanner.quarantine'); ?>" method="post" class="ms-2"
+                                          onsubmit="return confirm('<?php echo Text::_('COM_JSECDASH_SCANNER_QUARANTINE_CONFIRM'); ?>');">
+                                        <input type="hidden" name="path" value="<?php echo $this->escape($path); ?>">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                            <?php echo Text::_('COM_JSECDASH_SCANNER_QUARANTINE_BUTTON'); ?>
+                                        </button>
+                                        <?php echo HTMLHelper::_('form.token'); ?>
+                                    </form>
+                                </div>
+                                <ul class="mb-0">
+                                    <?php foreach ($ruleIds as $ruleId) : ?>
+                                        <li class="small text-muted"><?php echo $this->escape(ScannerModel::heuristicLabel($ruleId)); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
                 <?php endif; ?>
             </div>
         </div>
@@ -145,6 +185,7 @@ $jsStrings = [
     var currentEl = document.getElementById('jsd-current');
     var baselineBtn = document.getElementById('jsd-baseline');
     var scanBtn = document.getElementById('jsd-scan');
+    var malwareBtn = document.getElementById('jsd-malware');
 
     function setBar(p) {
         bar.style.width = p + '%';
@@ -171,6 +212,7 @@ $jsStrings = [
         box.classList.remove('d-none');
         baselineBtn.disabled = true;
         if (scanBtn) { scanBtn.disabled = true; }
+        if (malwareBtn) { malwareBtn.disabled = true; }
         bar.classList.remove('bg-danger');
         setBar(0);
         statusEl.textContent = S.starting;
@@ -205,6 +247,7 @@ $jsStrings = [
             statusEl.textContent = S.error + ' ' + e.message;
             baselineBtn.disabled = false;
             if (scanBtn) { scanBtn.disabled = false; }
+            if (malwareBtn) { malwareBtn.disabled = false; }
         });
     }
 
@@ -216,6 +259,10 @@ $jsStrings = [
 
     if (scanBtn) {
         scanBtn.addEventListener('click', function () { run('scan'); });
+    }
+
+    if (malwareBtn) {
+        malwareBtn.addEventListener('click', function () { run('malware'); });
     }
 })();
 </script>

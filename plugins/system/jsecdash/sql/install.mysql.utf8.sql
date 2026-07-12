@@ -29,6 +29,16 @@ CREATE TABLE IF NOT EXISTS `#__jsecdash_filehashes` (
     UNIQUE KEY `idx_jsecdash_filehashes_path` (`filepath`(255))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `#__jsecdash_user_lockouts` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `username` VARCHAR(255) NOT NULL,
+    `reason` VARCHAR(255) NOT NULL DEFAULT '',
+    `created` DATETIME NOT NULL,
+    `expires` DATETIME NOT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `idx_jsecdash_user_lockouts_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `#__jsecdash_waf_log` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `ip` VARCHAR(45) NOT NULL,

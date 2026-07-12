@@ -66,10 +66,14 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
         // Admin secret URL protection runs first so it can hide the back-end entirely.
         $this->enforceAdminSecret($ip);
 
-        // Whitelisted IPs bypass both the IP block list and the web application firewall.
+        // Whitelisted IPs bypass the IP block list, the username lockout and the web application firewall.
         if (!empty($ip) && $this->isWhitelisted($ip)) {
             return;
         }
+
+        // Enforce a per-username lockout, independent of the requesting IP address, to
+        // stop distributed brute-force attacks that spread attempts across many IPs.
+        $this->enforceUsernameLockout();
 
         // Enforce the IP block list.
         if ($this->params->get('enable_ip_block', 1) && !empty($ip) && $this->isBlocked($ip)) {
@@ -78,6 +82,57 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
 
         // Run the web application firewall on the request payload.
         $this->runWaf($ip);
+    }
+
+    /**
+     * Blocks the current request early if it is a login form submission for a
+     * username that is currently locked out (see {@see lockUsername()}). Unlike
+     * the IP block list, this stops distributed attacks that spread failed
+     * attempts across many different IP addresses against a single account.
+     * Already authenticated users are never locked out of their own session.
+     *
+     * @return  void
+     *
+     * @since   1.1.0
+     */
+    private function enforceUsernameLockout(): void
+    {
+        if (!(int) $this->params->get('enable_username_lockout', 1)) {
+            return;
+        }
+
+        // Joomla's login form (site and administrator) posts the username under
+        // the plain 'username' key, so this only matches actual login attempts.
+        $username = trim((string) ($_POST['username'] ?? ''));
+
+        if ($username === '') {
+            return;
+        }
+
+        try {
+            $user = $this->getApplication()->getIdentity();
+
+            if ($user && !$user->guest) {
+                return;
+            }
+
+            $db  = $this->getDatabase();
+            $now = Factory::getDate()->toSql();
+
+            $query = $db->getQuery(true)
+                ->select($db->quoteName('expires'))
+                ->from($db->quoteName('#__jsecdash_user_lockouts'))
+                ->where($db->quoteName('username') . ' = :username')
+                ->where($db->quoteName('expires') . ' > :now')
+                ->bind(':username', $username)
+                ->bind(':now', $now);
+
+            if ($db->setQuery($query)->loadResult() !== null) {
+                $this->denyRequest('Too many failed login attempts for this account. Try again later.');
+            }
+        } catch (\Throwable $e) {
+            // Never let a lockout-check failure block a legitimate login.
+        }
     }
 
     /**
@@ -494,10 +549,37 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
         if ($maxAttempts > 0 && $recentAttempts >= $maxAttempts) {
             $this->autoBlock($ip);
         }
+
+        // Distributed brute-force check: count failed attempts for this username
+        // across ALL IP addresses within the same window, independent of the
+        // per-IP threshold above.
+        $username = trim((string) ($response['username'] ?? ''));
+
+        if ($username !== '' && (int) $this->params->get('enable_username_lockout', 1)) {
+            $usernameThreshold = (int) $this->params->get('username_lockout_attempts', 10);
+
+            if ($usernameThreshold > 0) {
+                $userCountQuery = $db->getQuery(true)
+                    ->select('COUNT(*)')
+                    ->from($db->quoteName('#__jsecdash_attempts'))
+                    ->where($db->quoteName('username') . ' = :username')
+                    ->where($db->quoteName('attempt_time') . ' >= :windowStart2')
+                    ->bind(':username', $username)
+                    ->bind(':windowStart2', $windowStart);
+
+                $recentUsernameAttempts = (int) $db->setQuery($userCountQuery)->loadResult();
+
+                if ($recentUsernameAttempts >= $usernameThreshold) {
+                    $this->lockUsername($username);
+                }
+            }
+        }
     }
 
     /**
-     * Clears tracked failed attempts for an IP after a successful login.
+     * Clears tracked failed attempts for an IP (and, when known, the
+     * associated username) after a successful login, and lifts any
+     * username lockout so the legitimate owner is never left locked out.
      *
      * @param   LoginEvent  $event  The event instance.
      *
@@ -508,18 +590,158 @@ final class Jsecdash extends CMSPlugin implements SubscriberInterface
     public function onUserLogin(LoginEvent $event): void
     {
         $ip = IpHelper::getIp();
+        $db = $this->getDatabase();
 
-        if (empty($ip)) {
+        if (!empty($ip)) {
+            $query = $db->getQuery(true)
+                ->delete($db->quoteName('#__jsecdash_attempts'))
+                ->where($db->quoteName('ip') . ' = :ip')
+                ->bind(':ip', $ip);
+
+            $db->setQuery($query)->execute();
+        }
+
+        $username = trim((string) ($event->getAuthenticationResponse()['username'] ?? ''));
+
+        if ($username === '') {
             return;
         }
 
-        $db    = $this->getDatabase();
-        $query = $db->getQuery(true)
+        $attemptsQuery = $db->getQuery(true)
             ->delete($db->quoteName('#__jsecdash_attempts'))
-            ->where($db->quoteName('ip') . ' = :ip')
-            ->bind(':ip', $ip);
+            ->where($db->quoteName('username') . ' = :username')
+            ->bind(':username', $username);
+        $db->setQuery($attemptsQuery)->execute();
 
-        $db->setQuery($query)->execute();
+        $lockoutQuery = $db->getQuery(true)
+            ->delete($db->quoteName('#__jsecdash_user_lockouts'))
+            ->where($db->quoteName('username') . ' = :username2')
+            ->bind(':username2', $username);
+        $db->setQuery($lockoutQuery)->execute();
+    }
+
+    /**
+     * Creates (or refreshes) a time-limited lockout for a username, independent
+     * of any IP address. Used to stop distributed brute-force attacks that
+     * spread failed attempts across many different IPs to dodge the per-IP
+     * threshold.
+     *
+     * @param   string  $username  The username to lock out.
+     *
+     * @return  void
+     *
+     * @since   1.1.0
+     */
+    private function lockUsername(string $username): void
+    {
+        $db             = $this->getDatabase();
+        $lockoutMinutes = (int) $this->params->get('username_lockout_minutes', 30);
+        $reason         = 'Automatic lockout: too many failed login attempts across multiple IP addresses';
+        $now            = Factory::getDate();
+
+        // Capture "now" before add(); Joomla's Date::add() mutates the object in
+        // place, so reading $now after it would return the expiry time.
+        $created = $now->toSql();
+        $expires = $now->add(new \DateInterval('PT' . max(1, $lockoutMinutes) . 'M'))->toSql();
+
+        $existing = $db->getQuery(true)
+            ->select($db->quoteName('id'))
+            ->from($db->quoteName('#__jsecdash_user_lockouts'))
+            ->where($db->quoteName('username') . ' = :username')
+            ->bind(':username', $username);
+
+        $id = $db->setQuery($existing)->loadResult();
+
+        if ($id) {
+            $update = $db->getQuery(true)
+                ->update($db->quoteName('#__jsecdash_user_lockouts'))
+                ->set($db->quoteName('expires') . ' = :expires')
+                ->set($db->quoteName('reason') . ' = ' . $db->quote($reason))
+                ->where($db->quoteName('id') . ' = :id')
+                ->bind(':expires', $expires)
+                ->bind(':id', $id, ParameterType::INTEGER);
+
+            $db->setQuery($update)->execute();
+
+            $this->sendUsernameLockAlert($username);
+
+            return;
+        }
+
+        $insert = $db->getQuery(true)
+            ->insert($db->quoteName('#__jsecdash_user_lockouts'))
+            ->columns([
+                $db->quoteName('username'),
+                $db->quoteName('reason'),
+                $db->quoteName('created'),
+                $db->quoteName('expires'),
+            ])
+            ->values(
+                implode(
+                    ',',
+                    [
+                        $db->quote($username),
+                        $db->quote($reason),
+                        $db->quote($created),
+                        $db->quote($expires),
+                    ]
+                )
+            );
+
+        $db->setQuery($insert)->execute();
+
+        $this->sendUsernameLockAlert($username);
+    }
+
+    /**
+     * Sends an email notification to the configured address when a username is
+     * locked out. Mail failures are swallowed so they can never break the
+     * request being processed.
+     *
+     * @param   string  $username  The username that was locked out.
+     *
+     * @return  void
+     *
+     * @since   1.1.0
+     */
+    private function sendUsernameLockAlert(string $username): void
+    {
+        if (!$this->params->get('enable_email_alert', 0)) {
+            return;
+        }
+
+        $app   = $this->getApplication();
+        $email = trim((string) $this->params->get('alert_email', ''));
+
+        if ($email === '') {
+            $email = (string) $app->get('mailfrom');
+        }
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        try {
+            $sitename = (string) $app->get('sitename');
+            $when     = Factory::getDate()->format('Y-m-d H:i:s');
+
+            $mailer = Factory::getMailer();
+            $mailer->addRecipient($email);
+            $mailer->setSubject('[' . $sitename . '] Security alert: account "' . $username . '" locked out');
+            $mailer->setBody(
+                "The Joomla Security Dashboard automatically locked out a username after too "
+                . "many failed login attempts across multiple IP addresses (a distributed "
+                . "brute-force pattern).\n\n"
+                . 'Username:   ' . $username . "\n"
+                . 'Time:       ' . $when . "\n"
+                . 'Site:       ' . $sitename . "\n\n"
+                . "If this is a legitimate user, the lockout will lift automatically, or you can "
+                . "unlock it now from Security Dashboard \u{2192} IP Blocks \u{2192} Locked Usernames.\n"
+            );
+            $mailer->Send();
+        } catch (\Throwable $e) {
+            // Never allow a mail failure to interrupt the login flow.
+        }
     }
 
     /**
