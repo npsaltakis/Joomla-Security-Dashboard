@@ -64,6 +64,7 @@ class HtaccessController extends BaseController
         $model = $this->getModel('Htaccess');
 
         if ($model->generate($options)) {
+            $this->getModel('Scanner')->refreshBaselineEntry('.htaccess');
             $this->setMessage(Text::_('COM_JSECDASH_HTACCESS_GENERATED'));
         } else {
             $this->setMessage(Text::_('COM_JSECDASH_HTACCESS_GENERATE_FAILED'), 'error');
@@ -92,6 +93,7 @@ class HtaccessController extends BaseController
         $model = $this->getModel('Htaccess');
 
         if ($model->restoreLatest()) {
+            $this->getModel('Scanner')->refreshBaselineEntry('.htaccess');
             $this->setMessage(Text::_('COM_JSECDASH_HTACCESS_RESTORED'));
         } else {
             $this->setMessage(Text::_('COM_JSECDASH_HTACCESS_RESTORE_FAILED'), 'error');

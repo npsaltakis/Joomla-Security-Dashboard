@@ -24,8 +24,10 @@ use Joomla\Filesystem\Folder;
  * File integrity scanner model for com_jsecdash.
  *
  * Tracks PHP/JS files under the site's extension folders (components, modules,
- * plugins, templates, language) so that unexpected additions, modifications or
- * deletions can be detected between a saved baseline and the current state.
+ * plugins, templates, language, includes), the site and administrator root
+ * folders (non-recursively) and a fixed set of critical root files such as
+ * .htaccess and configuration.php, so that unexpected additions, modifications
+ * or deletions can be detected between a saved baseline and the current state.
  * Core library and vendor folders are intentionally excluded to keep scans fast.
  *
  * @since  1.0.0
@@ -44,6 +46,27 @@ class ScannerModel extends BaseDatabaseModel
         'administrator/modules',
         'administrator/templates',
         'administrator/language',
+        'includes',
+        'administrator/includes',
+    ];
+
+    /**
+     * Folders whose own files (but not subfolders) are tracked: the site and
+     * administrator roots, where entry points live and web shells are often dropped.
+     */
+    private const ROOT_LEVEL_DIRS = ['', 'administrator'];
+
+    /**
+     * Critical files tracked regardless of the configured scan extensions,
+     * since attackers commonly tamper with them (rewrite rules, entry points).
+     */
+    private const CRITICAL_FILES = [
+        '.htaccess',
+        'web.config',
+        'index.php',
+        'configuration.php',
+        'administrator/.htaccess',
+        'administrator/index.php',
     ];
 
     private const SCAN_EXTENSIONS = ['php', 'js'];
@@ -346,7 +369,98 @@ class ScannerModel extends BaseDatabaseModel
             }
         }
 
+        foreach ($this->enumerateRootLevel($this->getScanExtensions()) as $relative) {
+            $info = $this->hashOne($relative);
+
+            if ($info !== null) {
+                $files[$relative] = $info;
+            }
+        }
+
         return $files;
+    }
+
+    /**
+     * Lists the files directly inside {@see ROOT_LEVEL_DIRS} that match the scan
+     * extensions, plus every existing {@see CRITICAL_FILES} entry.
+     *
+     * @param   string[]  $extensions  Lower-case file extensions to include.
+     *
+     * @return  string[]  Paths relative to the site root.
+     *
+     * @since   1.1.3
+     */
+    private function enumerateRootLevel(array $extensions): array
+    {
+        $files = [];
+
+        foreach (self::ROOT_LEVEL_DIRS as $dir) {
+            $absoluteDir = rtrim(JPATH_ROOT . '/' . $dir, '/');
+
+            if (!is_dir($absoluteDir)) {
+                continue;
+            }
+
+            /** @var \SplFileInfo $fileInfo */
+            foreach (new \FilesystemIterator($absoluteDir, \FilesystemIterator::SKIP_DOTS) as $fileInfo) {
+                if (!$fileInfo->isFile() || !\in_array(strtolower($fileInfo->getExtension()), $extensions, true)) {
+                    continue;
+                }
+
+                $files[] = ltrim($dir . '/' . $fileInfo->getFilename(), '/');
+            }
+        }
+
+        foreach (self::CRITICAL_FILES as $relative) {
+            if (is_file(JPATH_ROOT . '/' . $relative)) {
+                $files[] = $relative;
+            }
+        }
+
+        return array_values(array_unique($files));
+    }
+
+    /**
+     * Re-hashes a single file into the existing baseline, so that a change the
+     * dashboard itself made (e.g. writing .htaccess) is not later reported as
+     * tampering. Does nothing when no baseline exists yet.
+     *
+     * @param   string  $relative  Path relative to the site root.
+     *
+     * @return  void
+     *
+     * @since   1.1.3
+     */
+    public function refreshBaselineEntry(string $relative): void
+    {
+        if (empty($this->getBaselineInfo()['baseline_time'])) {
+            return;
+        }
+
+        $db = $this->getDatabase();
+
+        $db->setQuery(
+            $db->getQuery(true)
+                ->delete($db->quoteName('#__jsecdash_filehashes'))
+                ->where($db->quoteName('filepath') . ' = :path')
+                ->bind(':path', $relative)
+        )->execute();
+
+        $info = $this->hashOne($relative);
+
+        if ($info === null) {
+            return;
+        }
+
+        $query = $db->getQuery(true)->insert($db->quoteName('#__jsecdash_filehashes'))
+            ->columns([
+                $db->quoteName('filepath'),
+                $db->quoteName('hash'),
+                $db->quoteName('filesize'),
+                $db->quoteName('modified'),
+            ])
+            ->values(implode(',', [$db->quote($relative), $db->quote($info['hash']), (int) $info['size'], $db->quote($info['modified'])]));
+        $db->setQuery($query)->execute();
     }
 
     /**
@@ -696,6 +810,8 @@ class ScannerModel extends BaseDatabaseModel
                 $files[] = ltrim(str_replace('\\', '/', str_replace(JPATH_ROOT, '', $fileInfo->getPathname())), '/');
             }
         }
+
+        $files = array_values(array_unique(array_merge($files, $this->enumerateRootLevel($extensions))));
 
         sort($files);
 

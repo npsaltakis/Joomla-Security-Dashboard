@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- File integrity scanner never tracked the site root, so tampering with
+  `/index.php`, `/.htaccess`, `configuration.php` or a web shell dropped in the
+  root went unnoticed. It now also tracks the files directly in the site and
+  administrator root folders, the `includes` folders, and a fixed set of
+  critical files (`.htaccess`, `web.config`, `index.php`, `configuration.php`,
+  `administrator/.htaccess`, `administrator/index.php`) regardless of the
+  configured scan extensions. **Re-create the baseline after updating.**
+- Writing or restoring `.htaccess` from the dashboard now refreshes its
+  baseline entry, so the dashboard's own change isn't reported as tampering.
+
 ## [1.1.2] - 2026-07-12
 
 ### Fixed
