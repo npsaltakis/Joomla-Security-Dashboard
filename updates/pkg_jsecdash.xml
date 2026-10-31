@@ -18,6 +18,8 @@
         <downloads>
             <downloadurl type="full" format="zip">https://github.com/npsaltakis/Joomla-Security-Dashboard/releases/download/v1.1.3/pkg_jsecdash-1.1.3.zip</downloadurl>
         </downloads>
+        <sha256>36f610dedef0ccc95cbabd29965e44baa62e62db49bbb567f2158195b65dffe3</sha256>
+        <sha384>e460b1adf6c1b8a01504daf53976f60f49866d0b43dfd47d24465542c8884a5c472ad0126fb0acd615e0a58cc56410c0</sha384>
         <tags>
             <tag>stable</tag>
         </tags>
