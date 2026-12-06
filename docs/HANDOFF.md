@@ -9,6 +9,6 @@
 - Δοκιμάστηκε στο mariakappa.com (J6): το νέο κείμενο φαίνεται στο Scanner.
 - Φτιάχτηκαν `AGENTS.md`, `CLAUDE.md`, αυτό το αρχείο.
 
-**Χωρίς commit:** `language/en-GB/com_jsecdash.ini`, `src/Model/ScannerModel.php`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md`, `docs/HANDOFF.md`.
+**Commit:** στο `main` (από το branch `fix/scanner-scope-note`), χωρίς push.
 
-**Επόμενο βήμα:** commit, και αν θέλουμε να φτάσει στα sites, release 1.1.4 κατά το `docs/RELEASING.md`.
+**Επόμενο βήμα:** push· αν θέλουμε να φτάσει στα sites, release 1.1.4 κατά το `docs/RELEASING.md`.
