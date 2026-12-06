@@ -14,3 +14,10 @@
 εγκαταστήσει. Θέλει pwsh 7 (όπως στο CI). Για τα releases χρησιμοποιείται πάντα το zip του CI.
 
 **Επόμενο βήμα:** τίποτα ανοιχτό. Τα sites θα δουν την 1.1.4 στο System → Update → Extensions.
+
+## 6/12/2026 — case-sensitive filepath
+- Bug: baseline → HTTP 500 σε Linux όταν δύο αρχεία διαφέρουν μόνο στα κεφαλαία (π.χ. Falang `router.php`/`Router.php` στο mariakappa live):
+  το UNIQUE `filepath` είχε collation χωρίς διάκριση πεζών/κεφαλαίων.
+- Διόρθωση: `filepath` → `utf8mb4_bin` στο `install.mysql.utf8.sql` και νέο `plugins/system/jsecdash/sql/updates/mysql/1.1.5.sql`.
+  Δοκιμάστηκε σε MariaDB (DDEV mariakappa): πριν συγκρούονταν, μετά μπαίνουν και τα δύο.
+- CHANGELOG κάτω από `[Unreleased]`. **Χωρίς commit.** Επόμενο: commit + release 1.1.5 (το SQL τρέχει μόνο όταν η έκδοση γίνει 1.1.5).

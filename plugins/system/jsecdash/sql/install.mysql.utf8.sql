@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS `#__jsecdash_blocks` (
 
 CREATE TABLE IF NOT EXISTS `#__jsecdash_filehashes` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `filepath` VARCHAR(500) NOT NULL,
+    `filepath` VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
     `hash` CHAR(64) NOT NULL,
     `filesize` BIGINT UNSIGNED NOT NULL DEFAULT 0,
     `modified` DATETIME NOT NULL,

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.5] - 2026-12-06
+
+### Fixed
+- Creating a File Scanner baseline failed with HTTP 500 on Linux servers when
+  two files differed only in letter case (e.g. `router.php` and `Router.php`
+  left behind by an extension update): the `filepath` unique key used a
+  case-insensitive collation. The column is now `utf8mb4_bin`
+  (`sql/updates/mysql/1.1.5.sql` migrates existing installs).
+
 ## [1.1.4] - 2026-12-06
 
 ### Fixed
