@@ -16,7 +16,7 @@
 
 | Τι | Εντολή (PowerShell) |
 |---|---|
-| Build των zip στο `dist/` | `pwsh ./build/build.ps1` |
+| Build των zip στο `dist/` | `pwsh ./build/build.ps1` (θέλει pwsh 7· με Windows PowerShell 5.1 τα zip βγαίνουν με `\` και δεν εγκαθίστανται) |
 | Συντακτικός έλεγχος PHP | `php -l` σε κάθε αλλαγμένο αρχείο (π.χ. μέσα σε ένα DDEV site: `ddev exec php -l <αρχείο>`) |
 
 **Δεν υπάρχουν αυτόματα tests.** Κάθε αλλαγή ελέγχεται με `php -l` και με εγκατάσταση/αντιγραφή σε τοπικό Joomla site
