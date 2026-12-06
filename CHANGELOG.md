@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The File Scanner scope note said vendor folders were excluded, but libraries
+  bundled inside extensions (e.g. `com_akeebabackup/vendor`) are scanned. The
+  note now says which folders are skipped: the core `libraries` folder (with
+  its vendor packages), `media`, and `cache`/`tmp`/`logs`.
+
 ## [1.1.3] - 2026-10-31
 
 ### Fixed

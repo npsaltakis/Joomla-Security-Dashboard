@@ -28,7 +28,9 @@ use Joomla\Filesystem\Folder;
  * folders (non-recursively) and a fixed set of critical root files such as
  * .htaccess and configuration.php, so that unexpected additions, modifications
  * or deletions can be detected between a saved baseline and the current state.
- * Core library and vendor folders are intentionally excluded to keep scans fast.
+ * The core libraries folder (with its vendor packages), the media folder and
+ * cache/tmp/logs folders are excluded to keep scans fast; libraries bundled
+ * inside extensions are still scanned.
  *
  * @since  1.0.0
  */
