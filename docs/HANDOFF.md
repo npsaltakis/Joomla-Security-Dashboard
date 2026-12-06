@@ -20,4 +20,4 @@
   το UNIQUE `filepath` είχε collation χωρίς διάκριση πεζών/κεφαλαίων.
 - Διόρθωση: `filepath` → `utf8mb4_bin` στο `install.mysql.utf8.sql` και νέο `plugins/system/jsecdash/sql/updates/mysql/1.1.5.sql`.
   Δοκιμάστηκε σε MariaDB (DDEV mariakappa): πριν συγκρούονταν, μετά μπαίνουν και τα δύο.
-- CHANGELOG κάτω από `[Unreleased]`. **Χωρίς commit.** Επόμενο: commit + release 1.1.5 (το SQL τρέχει μόνο όταν η έκδοση γίνει 1.1.5).
+- **Release 1.1.5** (tag v1.1.5, CI ok, checksums στο `updates/pkg_jsecdash.xml`). Όλα pushed στο main.
