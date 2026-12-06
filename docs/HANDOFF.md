@@ -13,4 +13,4 @@
 **Προσοχή:** το `build/build.ps1` με Windows PowerShell 5.1 βγάζει zip με `\` στις διαδρομές, και το Joomla αρνείται να το
 εγκαταστήσει. Θέλει pwsh 7 (όπως στο CI). Για τα releases χρησιμοποιείται πάντα το zip του CI.
 
-**Επόμενο βήμα:** τίποτα ανοιχτό. Τα sites θα δουν την 1.1.4 στο System → Update → Extensions. Τα sites θα δουν την 1.1.4 στο System → Update → Extensions.
+**Επόμενο βήμα:** τίποτα ανοιχτό. Τα sites θα δουν την 1.1.4 στο System → Update → Extensions.
